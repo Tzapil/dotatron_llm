@@ -25,11 +25,20 @@ export interface ComputedPlayer {
   xpm: number | null;
 }
 
+export type OverlayPhase = "prematch" | "in_game";
+
+export interface PickRecommendation {
+  heroName: string;
+  avgWinrate: number;
+}
+
 export interface ComputedGsiState {
   matchInProgress: boolean;
   playerFound: boolean;
   player: ComputedPlayer | null;
   rawGameState: string | null;
+  overlayMode: OverlayPhase;
+  recommendations: PickRecommendation[] | null;
   benchmark: BenchmarkState;
   benchmarkHeroId: number | null;
 }

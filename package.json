@@ -18,6 +18,7 @@
     "build:main": "tsc -p tsconfig.main.json",
     "build:renderer": "vite build",
     "start": "cross-env NODE_ENV=production electron .",
+    "dist": "npm run build && cross-env ELECTRON_BUILDER_SYMLINKS=false electron-builder",
     "test": "vitest run"
   },
   "engines": {
@@ -40,6 +41,22 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8",
-    "wait-on": "^8.0.1"
+    "wait-on": "^8.0.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.dota2.overlay",
+    "productName": "Dota2Overlay",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/main/**/*",
+      "dist/renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    }
   }
 }

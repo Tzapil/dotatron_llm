@@ -1,8 +1,8 @@
 import { ipcMain } from "electron";
-import type { AppStatus, BenchmarkState, ComputedGsiState, OverlayBounds, OverlayMode, PingResponse } from "../shared/types.js";
-import { buildComputedState, getIdleBenchmark } from "./computed.js";
+import type { AppStatus, BenchmarkState, ComputedGsiState, OverlayBounds, OverlayMode, PickRecommendation, PingResponse } from "../shared/types.js";
+import { buildComputedState, extractEnemyHeroIds, getIdleBenchmark, isPreMatchMode } from "./computed.js";
 import { errorMain, logMain, warnMain } from "./logger.js";
-import { fetchBenchmarks } from "./opendota.js";
+import { fetchBenchmarks, fetchPickRecommendations } from "./opendota.js";
 import { getLastGsiAt, getLatestGsiState, onLatestGsiStateChanged } from "./server.js";
 import type { WindowManager } from "./windowManager.js";
 
@@ -17,6 +17,9 @@ let matchSessionActive = false;
 let lastComputedSummary: string | null = null;
 let lastAppStatusSummary: string | null = null;
 let lastHasLatestState: boolean | null = null;
+let recommendations: PickRecommendation[] | null = null;
+let recommendationsEnemyKey: string | null = null;
+let recommendationsSessionId = 0;
 
 function cloneBenchmark(value: BenchmarkState): BenchmarkState {
   return {
@@ -39,8 +42,71 @@ function computeCurrentState(): ComputedGsiState {
   return buildComputedState({
     latestState: getLatestGsiState(),
     benchmark: cloneBenchmark(benchmark),
-    benchmarkHeroId
+    benchmarkHeroId,
+    recommendations
   });
+}
+
+function buildEnemyKey(enemyHeroIds: number[]): string {
+  return enemyHeroIds.slice().sort((a, b) => a - b).join(",");
+}
+
+function resetRecommendations(): void {
+  recommendations = null;
+  recommendationsEnemyKey = null;
+  recommendationsSessionId += 1;
+}
+
+function syncPickRecommendations(): void {
+  const latestState = getLatestGsiState();
+
+  if (!isPreMatchMode(latestState)) {
+    if (recommendations !== null || recommendationsEnemyKey !== null) {
+      logMain("Recommendations", "Match started, clearing prematch recommendations");
+    }
+    resetRecommendations();
+    return;
+  }
+
+  const enemyHeroIds = extractEnemyHeroIds(latestState);
+  const enemyKey = buildEnemyKey(enemyHeroIds);
+
+  if (enemyHeroIds.length === 0) {
+    if (recommendationsEnemyKey !== enemyKey || recommendations !== null) {
+      logMain("Recommendations", "Waiting for enemy picks");
+      recommendations = null;
+      recommendationsEnemyKey = enemyKey;
+      recommendationsSessionId += 1;
+    }
+    return;
+  }
+
+  if (enemyKey === recommendationsEnemyKey) {
+    return;
+  }
+
+  recommendationsEnemyKey = enemyKey;
+  recommendationsSessionId += 1;
+  const snapshotSessionId = recommendationsSessionId;
+
+  logMain("Recommendations", "Fetching pick recommendations", { enemyHeroIds });
+  void fetchPickRecommendations(enemyHeroIds)
+    .then((result) => {
+      if (snapshotSessionId !== recommendationsSessionId) {
+        warnMain("Recommendations", "Ignoring stale recommendation result", { enemyHeroIds });
+        return;
+      }
+      recommendations = result;
+      logMain("Recommendations", "Recommendations updated", { count: result?.length ?? 0 });
+    })
+    .catch((error) => {
+      if (snapshotSessionId !== recommendationsSessionId) {
+        warnMain("Recommendations", "Ignoring stale recommendation error", { enemyHeroIds });
+        return;
+      }
+      recommendations = null;
+      warnMain("Recommendations", "Recommendation fetch failed", { enemyHeroIds, error });
+    });
 }
 
 function syncBenchmarkState(): void {
@@ -172,6 +238,8 @@ function summarizeComputedState(computed: ComputedGsiState): string {
     playerName: computed.player?.name ?? null,
     heroId: computed.player?.heroId ?? null,
     rawGameState: computed.rawGameState,
+    overlayMode: computed.overlayMode,
+    recommendationsCount: computed.recommendations?.length ?? 0,
     benchmarkStatus: computed.benchmark.status,
     benchmarkHeroId: computed.benchmarkHeroId
   });
@@ -245,6 +313,7 @@ export function registerIpcHandlers(windowManager: WindowManager): void {
   onLatestGsiStateChanged(() => {
     logMain("IPC", "GSI state changed event received");
     syncBenchmarkState();
+    syncPickRecommendations();
   });
 
   logMain("IPC", "Registering IPC handlers");
@@ -276,6 +345,7 @@ export function registerIpcHandlers(windowManager: WindowManager): void {
 
   ipcMain.handle("gsi:getComputed", (): ComputedGsiState => {
     syncBenchmarkState();
+    syncPickRecommendations();
     const computed = computeCurrentState();
     const summary = summarizeComputedState(computed);
     if (summary !== lastComputedSummary) {

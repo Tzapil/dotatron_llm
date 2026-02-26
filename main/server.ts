@@ -149,6 +149,7 @@ export function stopGsiServer(): void {
 }
 
 export function getLatestGsiState(): RawGsiState {
+  // logMain("GSI", "Latest GSI state requested", JSON.stringify(latestState, null, 2));
   return latestState;
 }
 

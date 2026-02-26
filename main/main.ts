@@ -1,6 +1,7 @@
 import { app, globalShortcut } from "electron";
 import { registerIpcHandlers } from "./ipcHandlers.js";
-import { errorMain, logMain } from "./logger.js";
+import { errorMain, logMain, warnMain } from "./logger.js";
+import { initializeHeroes, initializeItemPrices } from "./opendota.js";
 import { startGsiServer, stopGsiServer } from "./server.js";
 import { WindowManager } from "./windowManager.js";
 
@@ -33,6 +34,16 @@ function boot(): void {
   logMain("Boot", "Starting GSI server");
   startGsiServer();
   registerGlobalShortcuts();
+
+  logMain("Boot", "Initializing OpenDota item prices");
+  void initializeItemPrices().catch((error) => {
+    warnMain("Boot", "Item price initialization failed", { error });
+  });
+
+  logMain("Boot", "Initializing OpenDota hero list");
+  void initializeHeroes().catch((error) => {
+    warnMain("Boot", "Hero list initialization failed", { error });
+  });
 }
 
 app.whenReady().then(() => {

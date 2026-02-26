@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { useGameData } from "../hooks/useGameData";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useGameData, type RecommendedPickView } from "../hooks/useGameData";
 import { ipc } from "../ipc";
 import { errorRenderer, logRenderer } from "../logger";
 import styles from "./Overlay.module.css";
@@ -48,6 +48,24 @@ function savePosition(x: number, y: number): void {
       x: Math.round(x),
       y: Math.round(y)
     })
+  );
+}
+
+function RecommendedPicksPanel({ recommendations }: { recommendations: RecommendedPickView[] | null }): JSX.Element {
+  if (!recommendations || recommendations.length === 0) {
+    return <p className={styles.waiting}>Waiting for enemy picks...</p>;
+  }
+
+  return (
+    <div className={styles.recommendations}>
+      <p className={styles.sectionTitle}>Recommended picks:</p>
+      {recommendations.map((pick, index) => (
+        <div className={styles.recommendationRow} key={`${pick.heroName}-${index}`}>
+          <span className={styles.label}>{index + 1}. {pick.heroName}</span>
+          <span className={styles.value}>{pick.avgWinrate}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -142,7 +160,7 @@ export function Overlay(): JSX.Element {
     }
   }, [clickThrough]);
 
-  const onMouseDown = async (event: MouseEvent<HTMLDivElement>): Promise<void> => {
+  const onMouseDown = async (event: ReactMouseEvent<HTMLDivElement>): Promise<void> => {
     if (clickThrough) {
       return;
     }
@@ -182,6 +200,14 @@ export function Overlay(): JSX.Element {
     return (
       <div className={containerClassName} onMouseDown={onMouseDown}>
         <p className={styles.waiting}>Waiting for player...</p>
+      </div>
+    );
+  }
+
+  if (data.state === "prematch") {
+    return (
+      <div className={containerClassName} onMouseDown={onMouseDown}>
+        <RecommendedPicksPanel recommendations={data.recommendedPicks} />
       </div>
     );
   }

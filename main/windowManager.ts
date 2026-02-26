@@ -9,7 +9,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEBUG_OVERLAY_UI = process.env.OVERLAY_DEBUG_UI === "1";
 
 function isDevMode(): boolean {
-  return process.env.NODE_ENV === "development" || !app.isPackaged;
+  if (process.env.NODE_ENV) {
+    return process.env.NODE_ENV !== "production";
+  }
+  return !app.isPackaged;
 }
 
 function getPreloadPath(): string {
@@ -171,6 +174,7 @@ export class WindowManager {
     this.settingsWindow.on("closed", () => {
       logMain("WindowManager", "Settings window closed");
       this.settingsWindow = null;
+      app.quit();
     });
 
     if (isDevMode()) {
