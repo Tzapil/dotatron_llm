@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist/main",
+    "rootDir": ".",
+    "lib": ["ES2022"],
+    "types": ["node", "electron"]
+  },
+  "include": ["main/**/*.ts", "main/**/*.cts", "shared/**/*.ts"]
+}

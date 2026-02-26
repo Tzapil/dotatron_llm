@@ -1,0 +1,92 @@
+:root {
+  color: #1e2430;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  line-height: 1.4;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #f1f4f8;
+}
+
+.settings-root {
+  padding: 20px;
+}
+
+.settings-root h1 {
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-size: 24px;
+}
+
+.settings-card {
+  background: #ffffff;
+  border: 1px solid #d9e0ea;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.settings-card h2 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.settings-card p {
+  margin: 6px 0;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input-row input {
+  flex: 1;
+  border: 1px solid #c8d0da;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.input-row button {
+  border: 1px solid #0f4ea4;
+  border-radius: 6px;
+  background: #155ec7;
+  color: #ffffff;
+  padding: 0 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.input-row button:hover {
+  background: #124eaa;
+}
+
+.secondary-button {
+  margin-top: 10px;
+  border: 1px solid #c8d0da;
+  border-radius: 6px;
+  background: #f5f7fa;
+  color: #1e2430;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: #e7ecf2;
+}
+
+.hint {
+  color: #5f6978;
+  font-size: 13px;
+}
